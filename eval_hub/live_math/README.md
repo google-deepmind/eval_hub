@@ -62,6 +62,46 @@ We encourage the community to use LiveMath for:
     the benchmark ahead of the curve, allowing you to focus on building better
     models.
 
+#### **Example evaluation of the multimodal problems**
+
+This independent run on 31 December 2026 used one tool-free attempt per
+model on each of the 50 [multimodal problems at revision d5637d5](https://github.com/google-deepmind/eval_hub/tree/d5637d5cfb420a040ad550b2125c6aa23f71f9e4/eval_hub/live_math/live_math/multimodal).
+Each request contained the [instructions](system_prompt.md), question text
+and original images in filename order (52 PNGs across 50 problems).
+Scoring used the [evaluator's numeric parser](evaluate.py)
+and absolute error below `1e-6`. Unparseable answers counted as misses.
+
+| Model | Pass@1 | Input tokens | Output tokens | Visible characters |
+| --- | ---: | ---: | ---: | ---: |
+| [Muse Glimmer 1.5 30B](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/tree/916bf4e6737f6e99751310a7d4c569f21da516aa) | 22/50 (44%) | 1,106 | 2,318 | 1,734 |
+| [Devstral Small 2 24B](https://huggingface.co/unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF/tree/6e458b8add42681bfd023de5eab93637694aaf82) | 4/50 (8%) | 1,533 | 1,091 | 3,488 |
+| [Gemini 4 Neon Medium](https://deepmind.google/models/model-cards/gemini-4-neon/) | 45/50 (90%) | — | — | 3,712 |
+
+Lengths are means over all 50 attempts, rounded to the nearest unit.
+Input tokens include images. Output tokens include any reasoning tokens.
+Tokenizers differ. Visible characters include formatting and exclude outer
+whitespace.
+
+Glimmer (Q4_K weights, INT4 projector) and Devstral (Q4_K_M weights, F16
+projector) ran on one NVIDIA RTX A5000 Laptop GPU (16 GiB) with CPU offload
+to an Intel Xeon W-11955M. Both used llama.cpp build 13741, five CPU threads,
+a 32,768-token context, up to 1,536 tokens per image, temperature 0, seed 42
+and a 4,096-token output limit. Glimmer used medium reasoning with a
+2,048-token budget within that limit. Neon ran through Antigravity CLI 1.6.4
+with service-controlled decoding and undisclosed hardware and token counts.
+
+Manual review identified a misread or unused figure as the main issue in
+13 of Glimmer's 28 misses and 26 of Devstral's 46 misses. Both read the
+[grid in problem 35](live_math/multimodal/35/question/image1.png) correctly but
+miscounted the valid placements. Neither hit its output limit. Two Devstral
+answers failed numeric parsing and both were mathematically incorrect.
+
+Neon miscounted crossings in problem 20 and allowed internal tangencies
+in problem 47. Its other three mismatches concern the
+[proposed key corrections for 25, 26 and 43](https://github.com/google-deepmind/eval_hub/pull/15). Rescoring
+the same responses with just those changes would give Neon 48/50 (96%) and
+leave both local scores unchanged. The table uses the original keys.
+
 #### **Problem Curation and Expert Collaboration**
 
 The problems in this benchmark are the product of a dedicated collaboration with
